@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Crackin'PAES — En Construcción</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=Barlow+Condensed:wght@300;400;700;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --red: #E8001A;
+    --red-dim: #9B0011;
+    --red-glow: rgba(232,0,26,0.25);
+    --black: #080808;
+    --off-black: #111111;
+    --gray: #1a1a1a;
+    --border: rgba(232,0,26,0.3);
+    --text: #F0EDE8;
+    --text-dim: #6B6560;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--black);
+    color: var(--text);
+    font-family: 'Barlow Condensed', sans-serif;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* noise overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  /* scanlines */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.08) 2px,
+      rgba(0,0,0,0.08) 4px
+    );
+    pointer-events: none;
+    z-index: 9998;
+  }
+
+  .page {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+  }
+
+  /* === HEADER === */
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1.5rem 2.5rem;
+    border-bottom: 1px solid var(--border);
+    position: relative;
+    z-index: 10;
+    animation: fadeDown 0.6s ease both;
+  }
+
+  .logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem;
+    letter-spacing: 0.05em;
+    color: var(--text);
+    text-decoration: none;
+    position: relative;
+  }
+
+  .logo span {
+    color: var(--red);
+  }
+
+  .logo::after {
+    content: '';
+    position: absolute;
+    bottom: -2px;
+    left: 0;
+    width: 0;
+    height: 2px;
+    background: var(--red);
+    transition: width 0.3s ease;
+  }
+
+  .logo:hover::after { width: 100%; }
+
+  .nav-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    letter-spacing: 0.15em;
+    color: var(--red);
+    border: 1px solid var(--border);
+    padding: 0.3rem 0.75rem;
+    text-transform: uppercase;
+  }
+
+  /* === HERO === */
+  .hero {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 4rem 2.5rem 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* big background number */
+  .bg-number {
+    position: absolute;
+    right: -2rem;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(18rem, 35vw, 36rem);
+    color: transparent;
+    -webkit-text-stroke: 1px rgba(232,0,26,0.08);
+    line-height: 1;
+    user-select: none;
+    animation: float 8s ease-in-out infinite;
+    pointer-events: none;
+  }
+
+  /* diagonal accent line */
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 25%;
+    width: 1px;
+    height: 100%;
+    background: linear-gradient(to bottom, transparent, var(--red-dim), transparent);
+    opacity: 0.4;
+  }
+
+  .eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    color: var(--red);
+    text-transform: uppercase;
+    margin-bottom: 1.5rem;
+    animation: fadeUp 0.7s 0.2s ease both;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .eyebrow::before {
+    content: '';
+    display: inline-block;
+    width: 2rem;
+    height: 1px;
+    background: var(--red);
+  }
+
+  .main-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(4rem, 12vw, 11rem);
+    line-height: 0.9;
+    letter-spacing: -0.01em;
+    margin-bottom: 0.25rem;
+    animation: fadeUp 0.7s 0.35s ease both;
+    position: relative;
+    z-index: 2;
+  }
+
+  .main-title .crack {
+    color: var(--red);
+    display: inline-block;
+    animation: glitch 6s 2s infinite;
+  }
+
+  .main-title .paes {
+    display: block;
+    -webkit-text-stroke: 1px rgba(240,237,232,0.4);
+    color: transparent;
+  }
+
+  .tagline {
+    font-size: clamp(1rem, 2.5vw, 1.4rem);
+    font-weight: 300;
+    letter-spacing: 0.05em;
+    color: var(--text-dim);
+    max-width: 520px;
+    line-height: 1.5;
+    margin: 2rem 0 3rem;
+    animation: fadeUp 0.7s 0.5s ease both;
+    position: relative;
+    z-index: 2;
+  }
+
+  .tagline strong {
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  /* === CONSTRUCTION BADGE === */
+  .construction-block {
+    animation: fadeUp 0.7s 0.65s ease both;
+    position: relative;
+    z-index: 2;
+    margin-bottom: 3rem;
+  }
+
+  .wip-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 1rem;
+    background: var(--off-black);
+    border: 1px solid var(--border);
+    padding: 1.25rem 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .wip-badge::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 8px,
+      rgba(232,0,26,0.04) 8px,
+      rgba(232,0,26,0.04) 16px
+    );
+  }
+
+  .wip-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--red);
+    box-shadow: 0 0 12px var(--red);
+    animation: pulse-dot 1.5s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+
+  .wip-text {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  .wip-text span {
+    display: block;
+    color: var(--red);
+    font-size: 0.6rem;
+    margin-top: 0.1rem;
+  }
+
+  /* === BOTTOM BAR === */
+  .bottom-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 1.5rem 2.5rem;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    animation: fadeUp 0.7s 0.8s ease both;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .contact-line {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 0.1em;
+  }
+
+  .contact-line a {
+    color: var(--text-dim);
+    text-decoration: none;
+    transition: color 0.2s;
+  }
+
+  .contact-line a:hover { color: var(--red); }
+
+  .services-pills {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .pill {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    border: 1px solid rgba(232,0,26,0.2);
+    color: var(--text-dim);
+    padding: 0.25rem 0.6rem;
+    transition: all 0.2s;
+  }
+
+  .pill:hover {
+    border-color: var(--red);
+    color: var(--red);
+  }
+
+  /* === ANIMATIONS === */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translateY(-50%) translateX(0); }
+    50% { transform: translateY(-52%) translateX(-1rem); }
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; box-shadow: 0 0 12px var(--red); }
+    50% { opacity: 0.4; box-shadow: 0 0 4px var(--red); }
+  }
+
+  @keyframes glitch {
+    0%, 90%, 100% { transform: translate(0); filter: none; }
+    92% { transform: translate(-3px, 1px); filter: drop-shadow(3px 0 var(--red-dim)); }
+    94% { transform: translate(3px, -1px); filter: drop-shadow(-3px 0 var(--red)); }
+    96% { transform: translate(0); filter: none; }
+  }
+
+  /* === RESPONSIVE === */
+  @media (max-width: 600px) {
+    header { padding: 1.25rem 1.25rem; }
+    .hero { padding: 3rem 1.25rem 2rem; }
+    .bottom-bar { padding: 1.25rem 1.25rem; }
+    .bg-number { right: -4rem; opacity: 0.5; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header>
+    <a class="logo" href="#">Crackin'<span>PAES</span></a>
+    <div class="nav-tag">Est. 2021 · Santiago, Chile</div>
+  </header>
+
+  <main class="hero">
+    <div class="bg-number">700</div>
+
+    <div class="eyebrow">Sistema de preparación PAES</div>
+
+    <h1 class="main-title">
+      <span class="crack">Crack</span>in'
+      <span class="paes">PAES</span>
+    </h1>
+
+    <p class="tagline">
+      Todo el material. Toda la metodología.<br>
+      <strong>El puntaje exacto que necesitas.</strong><br>
+      El resto depende de ti.
+    </p>
+
+    <div class="construction-block">
+      <div class="wip-badge">
+        <div class="wip-dot"></div>
+        <div class="wip-text">
+          Página en construcción
+          <span>Volvemos pronto con todo — mientras tanto, escríbeme directo</span>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="bottom-bar">
+    <div class="contact-line">
+      <a href="mailto:pablocampossegundo@gmail.com">pablocampossegundo@gmail.com</a>
+      &nbsp;·&nbsp;
+      <a href="tel:+56942845536">+56 9 4284 5536</a>
+    </div>
+    <div class="services-pills">
+      <div class="pill">PAES Matemáticas</div>
+      <div class="pill">PAES Lenguaje</div>
+      <div class="pill">Clases de Música</div>
+      <div class="pill">Canto-terapia</div>
+    </div>
+  </footer>
+
+</div>
+</body>
+</html>
